@@ -4,17 +4,28 @@ import streamlit as st
 from transformers import pipeline
 from PIL import Image
 
+# Настройка страницы
 st.set_page_config(page_title="ИИ-Диагностика кожи", page_icon="🩺", layout="centered")
 
-@st.cache_resource
-def load_model():
-    return pipeline("image-classification", model="Anwarkh1/Skin_Cancer-Image_Classification")
+# 👇👇👇 ВОТ НАШЕ ПРЕДУПРЕЖДЕНИЕ 👇👇👇
+st.warning("""
+**⚠️ Внимание! Ограничения программы:**
+Нейросеть обучена только на 7 видах **новообразований** (родинки, меланома, кератоз и др.). 
+Она **НЕ РАСПОЗНАЕТ**:
+* Здоровую кожу без новообразований (может ошибочно принять за родинку)
+* Синяки, гематомы и травмы
+* Прыщи, экзему, лишай и другие воспаления
+
+Пожалуйста, используйте сервис только для анализа подозрительных родинок и пятен.
+""")
+# 👆👆👆 КОНЕЦ ПРЕДУПРЕЖДЕНИЯ 👆👆👆
 
 st.title("🩺 Анализ новообразований кожи")
 st.write("Загрузите фото родинки или пятна, и нейросеть проанализирует его.")
 
-with st.spinner("Загрузка умной модели... Пожалуйста, подождите."):
-    classifier = load_model()
+@st.cache_resource
+def load_model():
+    return pipeline("image-classification", model="Anwarkh1/Skin_Cancer-Image_Classification")
 
 def translate_label(raw_label):
     text = str(raw_label).lower()
@@ -33,7 +44,11 @@ if uploaded_file is not None:
     image = Image.open(uploaded_file).convert("RGB")
     st.image(image, caption="Ваше фото", use_container_width=True)
     
-    with st.spinner("Нейросеть анализирует..."):
+    with st.spinner("Нейросеть загружается и анализирует... Пожалуйста, подождите."):
+        if 'classifier' not in st.session_state:
+            st.session_state.classifier = load_model()
+            
+        classifier = st.session_state.classifier
         results = classifier(image, top_k=3)
         
     st.subheader("Результаты анализа:")
